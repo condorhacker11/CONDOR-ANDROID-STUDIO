@@ -2,12 +2,11 @@
 package com.condor.androidstudio
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
 import android.view.Gravity
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.ScrollView
+import android.widget.*
 
 class MainActivity : Activity() {
 
@@ -31,7 +30,6 @@ class MainActivity : Activity() {
         title.textSize = 25f
         title.setTextColor(Color.WHITE)
         title.gravity = Gravity.CENTER
-        title.setPadding(0, 20, 0, 10)
         content.addView(title)
 
         val subtitle = TextView(this)
@@ -39,22 +37,39 @@ class MainActivity : Activity() {
         subtitle.textSize = 13f
         subtitle.setTextColor(accentColor)
         subtitle.gravity = Gravity.CENTER
-        subtitle.setPadding(0, 0, 0, 30)
+        subtitle.setPadding(0, 10, 0, 30)
         content.addView(subtitle)
 
-        addSection(content, "CREA", "＋  Nuovo progetto")
-        addSection(content, "SVILUPPO", "⌨  Editor di codice")
-        addSection(content, "PROGETTI", "▣  I miei progetti")
-        addSection(content, "COMPILAZIONE", "⚙  Generatore APK")
-        addSection(content, "STRUMENTI", "▤  Gestione file")
-        addSection(content, "SISTEMA", "⚙  Impostazioni")
+        addSection(content, "CREA", "＋  Nuovo progetto") {
+            showNewProject()
+        }
+
+        addSection(content, "SVILUPPO", "⌨  Editor di codice") {
+            showMessage("Editor di codice: in sviluppo")
+        }
+
+        addSection(content, "PROGETTI", "▣  I miei progetti") {
+            showMessage("Gestione progetti: in sviluppo")
+        }
+
+        addSection(content, "COMPILAZIONE", "⚙  Generatore APK") {
+            showMessage("Generatore APK: in sviluppo")
+        }
+
+        addSection(content, "STRUMENTI", "▤  Gestione file") {
+            showMessage("Gestione file: in sviluppo")
+        }
+
+        addSection(content, "SISTEMA", "⚙  Impostazioni") {
+            showMessage("Impostazioni: in sviluppo")
+        }
 
         val footer = TextView(this)
-        footer.text = "CONDORPROF  •  VERSIONE 1.0"
+        footer.text = "CONDORPROF • VERSIONE 1.0"
         footer.textSize = 11f
         footer.setTextColor(Color.LTGRAY)
         footer.gravity = Gravity.CENTER
-        footer.setPadding(0, 35, 0, 20)
+        footer.setPadding(0, 30, 0, 20)
         content.addView(footer)
 
         scroll.addView(content)
@@ -65,14 +80,18 @@ class MainActivity : Activity() {
     private fun addSection(
         parent: LinearLayout,
         heading: String,
-        label: String
+        label: String,
+        action: () -> Unit
     ) {
         val section = TextView(this)
         section.text = "$heading\n$label"
         section.textSize = 17f
         section.setTextColor(Color.WHITE)
-        section.setPadding(20, 20, 20, 20)
+        section.setPadding(20, 22, 20, 22)
         section.setBackgroundColor(Color.rgb(28, 40, 65))
+        section.isClickable = true
+        section.isFocusable = true
+        section.setOnClickListener { action() }
 
         val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -80,5 +99,57 @@ class MainActivity : Activity() {
         )
         params.setMargins(0, 0, 0, 14)
         parent.addView(section, params)
+    }
+
+    private fun showNewProject() {
+        val form = LinearLayout(this)
+        form.orientation = LinearLayout.VERTICAL
+        form.setPadding(30, 20, 30, 10)
+
+        val nameInput = EditText(this)
+        nameInput.hint = "Nome del progetto"
+        form.addView(nameInput)
+
+        val languageTitle = TextView(this)
+        languageTitle.text = "Scegli il linguaggio:"
+        languageTitle.setPadding(0, 20, 0, 10)
+        form.addView(languageTitle)
+
+        val languages = RadioGroup(this)
+        val kotlin = RadioButton(this)
+        kotlin.text = "Kotlin"
+        kotlin.id = 1
+        val java = RadioButton(this)
+        java.text = "Java"
+        java.id = 2
+
+        languages.addView(kotlin)
+        languages.addView(java)
+        languages.check(1)
+        form.addView(languages)
+
+        AlertDialog.Builder(this)
+            .setTitle("NUOVO PROGETTO")
+            .setView(form)
+            .setNegativeButton("ANNULLA", null)
+            .setPositiveButton("CREA PROGETTO") { _, _ ->
+                val name = nameInput.text.toString().trim()
+                val language = if (languages.checkedRadioButtonId == 1) {
+                    "Kotlin"
+                } else {
+                    "Java"
+                }
+
+                if (name.isEmpty()) {
+                    showMessage("Inserisci il nome del progetto")
+                } else {
+                    showMessage("$name creato con $language")
+                }
+            }
+            .show()
+    }
+
+    private fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }
