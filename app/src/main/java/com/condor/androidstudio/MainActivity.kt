@@ -6,7 +6,9 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
 import android.view.Gravity
+import android.view.ViewGroup
 import android.widget.*
+import java.io.File
 
 class MainActivity : Activity() {
 
@@ -15,7 +17,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showHomeScreen()
+    }
 
+    private fun showHomeScreen() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.setPadding(24, 35, 24, 24)
@@ -40,32 +45,32 @@ class MainActivity : Activity() {
         subtitle.setPadding(0, 10, 0, 30)
         content.addView(subtitle)
 
-        addSection(content, "CREA", "＋  Nuovo progetto") {
+        addSection(content, "CREA", "＋ Nuovo progetto") {
             showNewProject()
         }
 
-        addSection(content, "SVILUPPO", "⌨  Editor di codice") {
-            showMessage("Editor di codice: in sviluppo")
+        addSection(content, "SVILUPPO", "⌨ Editor di codice") {
+            showMessage("Prima crea un progetto.")
         }
 
-        addSection(content, "PROGETTI", "▣  I miei progetti") {
-            showMessage("Gestione progetti: in sviluppo")
+        addSection(content, "PROGETTI", "▣ I miei progetti") {
+            showMessage("Progetti salvati nella memoria dell'app.")
         }
 
-        addSection(content, "COMPILAZIONE", "⚙  Generatore APK") {
-            showMessage("Generatore APK: in sviluppo")
+        addSection(content, "COMPILAZIONE", "⚙ Generatore APK") {
+            showMessage("La compilazione APK sarà collegata a GitHub.")
         }
 
-        addSection(content, "STRUMENTI", "▤  Gestione file") {
-            showMessage("Gestione file: in sviluppo")
+        addSection(content, "STRUMENTI", "▤ Gestione file") {
+            showMessage("Gestione file in sviluppo.")
         }
 
-        addSection(content, "SISTEMA", "⚙  Impostazioni") {
-            showMessage("Impostazioni: in sviluppo")
+        addSection(content, "SISTEMA", "⚙ Impostazioni") {
+            showMessage("Impostazioni in sviluppo.")
         }
 
         val footer = TextView(this)
-        footer.text = "CONDORPROF • VERSIONE 1.0"
+        footer.text = "CONDORPROF • VERSIONE 1.1"
         footer.textSize = 11f
         footer.setTextColor(Color.LTGRAY)
         footer.gravity = Gravity.CENTER
@@ -116,9 +121,11 @@ class MainActivity : Activity() {
         form.addView(languageTitle)
 
         val languages = RadioGroup(this)
+
         val kotlin = RadioButton(this)
         kotlin.text = "Kotlin"
         kotlin.id = 1
+
         val java = RadioButton(this)
         java.text = "Java"
         java.id = 2
@@ -128,28 +135,191 @@ class MainActivity : Activity() {
         languages.check(1)
         form.addView(languages)
 
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("NUOVO PROGETTO")
             .setView(form)
             .setNegativeButton("ANNULLA", null)
-            .setPositiveButton("CREA PROGETTO") { _, _ ->
-                val name = nameInput.text.toString().trim { it.isWhitespace() }
-                val language = if (languages.checkedRadioButtonId == 1) {
-                    "Kotlin"
-                } else {
-                    "Java"
+            .setPositiveButton("CREA PROGETTO", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+                    val name = nameInput.text.toString().trim()
+
+                    if (name.isEmpty()) {
+                        nameInput.error = "Inserisci il nome"
+                        return@setOnClickListener
+                    }
+
+                    val language =
+                        if (languages.checkedRadioButtonId == 1)
+                            "Kotlin"
+                        else
+                            "Java"
+
+                    dialog.dismiss()
+                    openCodeEditor(name, language)
+                }
+        }
+
+        dialog.show()
+    }
+
+    private fun openCodeEditor(
+        projectName: String,
+        language: String
+    ) {
+        val fileName =
+            if (language == "Kotlin")
+                "MainActivity.kt"
+            else
+                "MainActivity.java"
+
+        val starterCode = if (language == "Kotlin") {
+            """
+package com.example.myfirstapp
+
+import android.app.Activity
+import android.os.Bundle
+import android.graphics.Color
+import android.view.Gravity
+import android.widget.TextView
+
+class MainActivity : Activity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val message = TextView(this)
+        message.text = "Ciao da $projectName!"
+        message.textSize = 26f
+        message.setTextColor(Color.BLACK)
+        message.gravity = Gravity.CENTER
+
+        setContentView(message)
+    }
+}
+            """.trimIndent()
+        } else {
+            """
+package com.example.myfirstapp;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.widget.TextView;
+
+public class MainActivity extends Activity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        TextView message = new TextView(this);
+        message.setText("Ciao da $projectName!");
+        message.setTextSize(26f);
+        message.setTextColor(Color.BLACK);
+        message.setGravity(Gravity.CENTER);
+
+        setContentView(message);
+    }
+}
+            """.trimIndent()
+        }
+
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.setPadding(16, 20, 16, 16)
+        root.setBackgroundColor(backgroundColor)
+
+        val heading = TextView(this)
+        heading.text = "$projectName • $fileName"
+        heading.textSize = 18f
+        heading.setTextColor(Color.WHITE)
+        heading.setPadding(0, 0, 0, 12)
+        root.addView(heading)
+
+        val codeEditor = EditText(this)
+        codeEditor.setText(starterCode)
+        codeEditor.setTextColor(Color.rgb(220, 235, 255))
+        codeEditor.setBackgroundColor(Color.rgb(20, 27, 45))
+        codeEditor.setTextSize(13f)
+        codeEditor.typeface =
+            android.graphics.Typeface.MONOSPACE
+        codeEditor.gravity = Gravity.TOP or Gravity.START
+        codeEditor.setPadding(12, 12, 12, 12)
+        codeEditor.minLines = 18
+        codeEditor.setHorizontallyScrolling(true)
+
+        root.addView(
+            codeEditor,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        val saveButton = Button(this)
+        saveButton.text = "SALVA FILE DEL PROGETTO"
+        root.addView(saveButton)
+
+        val backButton = Button(this)
+        backButton.text = "TORNA ALLA HOME"
+        root.addView(backButton)
+
+        saveButton.setOnClickListener {
+            try {
+                val safeName = projectName.replace(
+                    Regex("[^A-Za-z0-9_-]"),
+                    "_"
+                )
+
+                val projectFolder = File(
+                    filesDir,
+                    "condor_projects/$safeName"
+                )
+
+                if (!projectFolder.exists() &&
+                    !projectFolder.mkdirs()
+                ) {
+                    throw IllegalStateException(
+                        "Impossibile creare la cartella"
+                    )
                 }
 
-                if (name.isEmpty()) {
-                    showMessage("Inserisci il nome del progetto")
-                } else {
-                    showMessage("$name creato con $language")
-                }
+                val sourceFile = File(
+                    projectFolder,
+                    fileName
+                )
+
+                sourceFile.writeText(
+                    codeEditor.text.toString()
+                )
+
+                showMessage("File salvato: $fileName")
+
+            } catch (error: Exception) {
+                showMessage(
+                    "Errore: ${error.message}"
+                )
             }
-            .show()
+        }
+
+        backButton.setOnClickListener {
+            showHomeScreen()
+        }
+
+        setContentView(root)
     }
 
     private fun showMessage(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_LONG
+        ).show()
     }
 }
