@@ -133,7 +133,7 @@ class MainActivity : Activity() {
             .setView(form)
             .setNegativeButton("ANNULLA", null)
             .setPositiveButton("CREA PROGETTO") { _, _ ->
-                val name = nameInput.text.toString().trim()
+                val name = nameInput.text.toString().trim { it.isWhitespace() }
                 val language = if (languages.checkedRadioButtonId == 1) {
                     "Kotlin"
                 } else {
