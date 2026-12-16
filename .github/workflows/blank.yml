@@ -1,23 +1,41 @@
 
-name: CONDOR ANDROID STUDIO
+name: CONDOR ANDROID STUDIO APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ "main" ]
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Verifica progetto Android
     runs-on: ubuntu-latest
 
     steps:
-      - name: Scarica il repository
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v5
 
-      - name: Verifica ambiente
-        run: |
-          echo "CONDOR ANDROID STUDIO"
-          echo "Repository caricato correttamente"
-          echo "Ambiente GitHub Actions pronto"
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: CONDOR-ANDROID-STUDIO-APK
+          path: app/build/outputs/apk/debug/*.apk
